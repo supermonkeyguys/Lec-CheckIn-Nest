@@ -102,13 +102,11 @@ export class UserService {
     }
 
     async getCurrentCheckInState(userId:string) {
-        const user = this.userModel.findOne({ _id:userId })
+        const user = await this.userModel.findOne({ _id:userId }).exec()
 
         if(!userId) {
             throw new NotFoundException('未找到用户')
         } 
-
-        console.log(user)
     
         return user.currentCheckInState
     }

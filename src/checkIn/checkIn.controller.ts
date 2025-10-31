@@ -10,15 +10,6 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 export class CheckInController {
     constructor(private readonly checkInService: CheckInService) { }
 
-    @Post('submit')
-    async submitCheckIn(
-        @Body() dto: SubmitCheckInDto,
-        @CurrentUser() user: any
-    ): Promise<CheckInDocument> {
-        const userId = user.sub
-        return this.checkInService.submitCheckIn(dto, userId)
-    }
-
     @Get('record')
     async getUserCheckInRecord(
         @Query() dto: getCheckInStat,
@@ -60,11 +51,21 @@ export class CheckInController {
     @Post('startCheckIn')
     async startCheckIn(
         @CurrentUser() user: any,
-        @Body() startTime: string
+        @Body() params: any
 
     ) {
         const userId = user.sub.toString()
-        console.log(startTime)
+        const startTime = params.startTime
         return await this.checkInService.startCheckIn(userId,new Date(startTime))
+    }
+
+    @Post('endCheckIn') 
+    async endCheckIn(
+        @CurrentUser() user: any,
+        @Body() params: any
+    ) {
+        const userId = user.sub.toString()
+        const endTime = params.endTime
+        return await this.checkInService.endCheckIn(userId,new Date(endTime))
     }
 }

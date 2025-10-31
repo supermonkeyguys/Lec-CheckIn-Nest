@@ -19,6 +19,7 @@ export class CheckInService {
     ) { }
 
     async startCheckIn(userId: string, startTime: Date): Promise<any> {
+        console.log(startTime)
         const result = await this.userModel.findOneAndUpdate(
             {
                 _id: userId,
@@ -30,45 +31,90 @@ export class CheckInService {
                         isCheckIn: true
                     }
                 }
-            }, 
+            },
             {
-                new:true,
+                new: true,
                 upsert: false,
             }
         )
 
-        if(!result) {
+        if (!result) {
             return {
-                message:'未找到用户',
+                message: '未找到用户',
+                ok: false,
             }
         }
 
-        console.log(result)
-
         return {
-            message: '成功上卡'
+            message: '成功上卡',
+            ok:true,
         }
     }
 
+    async endCheckIn(userId: string, endTime: Date): Promise<any> {
+        const user = await this.userModel.findOne({ _id: userId })
+        const { isCheckIn, startTime } = user?.currentCheckInState || {}
 
-    async submitCheckIn(dto: SubmitCheckInDto, userId: string): Promise<CheckInDocument> {
-        const { checkInDate, startTime, endTime, duration } = dto
-        const points = Math.floor(duration / 60000)
+        if (!isCheckIn || !startTime) {
+            return {
+                message: '服务出错!!!',
+                ok: false,
+            }
+        }
+
+        const duration = endTime.getTime() - startTime!.getTime()
+
+        if(duration > 5 * 60 * 60 * 1000 || duration < 0) {
+            await this.userModel.findOneAndUpdate(
+                { _id: userId },
+                {
+                    $set: {
+                        currentCheckInState: {
+                            startTime: null,
+                            isCheckIn: false,
+                        }
+                    }
+                }
+            )
+
+            return {
+                message: '打卡时间超出5h了哦~',
+                ok: false
+            }
+        }
+
+        const rewardPoints = Math.floor(duration / 60000)
         const newCheckIn = new this.checkInModel({
             userId: userId,
-            checkInDate: checkInDate,
-            startTime: startTime,
-            endTime: endTime,
+            checkInDate: endTime,
+            startTime,
+            endTime,
             duration,
-            rewardPoints: points,
+            rewardPoints,
             status: CheckInStatus.COMPLETED
         })
-        const savedCheckIn = await newCheckIn.save()
-        await this.pointsService.addPoints(userId, points)
+        await newCheckIn.save()
 
-        this.eventEmitter.emit("checkIn.created", { userId })
+        await this.userModel.findOneAndUpdate(
+            { _id: userId },
+            {
+                $set: {
+                    currentCheckInState: {
+                        startTime: null,
+                        isCheckIn: false,
+                    }
+                }
+            }
+        )
 
-        return savedCheckIn
+        await this.pointsService.addPoints(userId,rewardPoints)
+        
+        this.eventEmitter.emit("checkIn.created",{ userId })
+
+        return {
+            message: '打卡成功',
+            ok: true,
+        }
     }
 
     async getUserCheckInRecord(

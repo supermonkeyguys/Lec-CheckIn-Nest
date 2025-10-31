@@ -4,16 +4,6 @@ import { Theme } from "../dto/update-setting.dto"
 
 export type UserDocument = HydratedDocument<User>
 
-type SettingState = {
-    reminderTime: number
-    reminderInterval: number
-    theme: string
-    backgroundType: string
-    backgroundImageSrc?: string
-    backgroundVideoSrc?: string
-}
-
-
 @Schema({
     timestamps: true
 })
@@ -50,18 +40,21 @@ export class User {
         backgroundVideoSrc: string;
     };
 
-    @Prop({ type:Types.ObjectId, ref: 'weeklySummary', default: null })
+    @Prop({ type: Types.ObjectId, ref: 'weeklySummary', default: null })
     lastWeeklySummaryId?: Types.ObjectId
     @Prop({ default: null })
     lastSettledAt?: Date
     @Prop({
-        type: Types.ObjectId
+        type: {
+            isCheckIn: { type: Boolean, default: false },
+            startTime: { type: Date }
+        }
     })
     currentCheckInState: {
-        isCheckIn: boolean,
-        startTime: Date | null,
+        isCheckIn?: boolean,
+        startTime?: Date | null,
     }
-  userId: any
+
 }
 
 export const UserSchema = SchemaFactory.createForClass(User)
