@@ -1,0 +1,19 @@
+import { Module } from '@nestjs/common';
+import { UserService } from './user.service';
+import { UserController } from './user.controller';
+import { MongooseModule } from '@nestjs/mongoose'
+import { User, UserSchema } from './schemas/User.schema';
+import { PointsModule } from 'src/points/points.module';
+import { CheckInModule } from 'src/checkIn/checkIn.module';
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    PointsModule,
+    CheckInModule,
+  ],
+  exports: [UserService],
+  providers: [UserService],
+  controllers: [UserController]
+})
+export class UserModule { }
