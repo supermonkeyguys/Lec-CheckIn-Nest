@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { CheckIn, CheckInDocument, CheckInStatus } from './schemas/checkIn.schema';
-import { SubmitCheckInDto } from './dto/submitCheckIn.dto';
 import { Model, Types } from 'mongoose';
 import { getCheckInStat } from './dto/getCheckInStat';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -18,8 +17,8 @@ export class CheckInService {
         private pointsService: PointsService
     ) { }
 
-    async startCheckIn(userId: string, startTime: Date): Promise<any> {
-        console.log(startTime)
+    async startCheckIn(userId: string): Promise<any> {
+        const startTime = new Date()
         const result = await this.userModel.findOneAndUpdate(
             {
                 _id: userId,
@@ -38,6 +37,8 @@ export class CheckInService {
             }
         )
 
+        console.log(`userId: ${userId} endTime: ${startTime}`)
+
         if (!result) {
             return {
                 message: '未找到用户',
@@ -47,13 +48,16 @@ export class CheckInService {
 
         return {
             message: '成功上卡',
-            ok:true,
+            ok: true,
         }
     }
 
-    async endCheckIn(userId: string, endTime: Date): Promise<any> {
+    async endCheckIn(userId: string): Promise<any> {
         const user = await this.userModel.findOne({ _id: userId })
         const { isCheckIn, startTime } = user?.currentCheckInState || {}
+        const endTime = new Date()
+
+        console.log(`userId: ${userId} endTime: ${endTime}`)
 
         if (!isCheckIn || !startTime) {
             return {
@@ -64,7 +68,7 @@ export class CheckInService {
 
         const duration = endTime.getTime() - startTime!.getTime()
 
-        if(duration > 5 * 60 * 60 * 1000 || duration < 0) {
+        if (duration > 5 * 60 * 60 * 1000 || duration < 0) {
             await this.userModel.findOneAndUpdate(
                 { _id: userId },
                 {
@@ -107,15 +111,35 @@ export class CheckInService {
             }
         )
 
-        await this.pointsService.addPoints(userId,rewardPoints)
-        
-        this.eventEmitter.emit("checkIn.created",{ userId })
+        await this.pointsService.addPoints(userId, rewardPoints, false)
+
+        this.eventEmitter.emit("checkIn.created", { userId })
 
         return {
             message: '打卡成功',
             ok: true,
         }
     }
+
+    async addCheckInRecord(duration: number, userId: string, rewardPoints: number) {
+        const time = new Date()
+        const newCheckIn = new this.checkInModel({
+            userId: userId,
+            checkInDate: time,
+            startTime: time,
+            endTime: time,
+            duration,
+            rewardPoints,
+            status: CheckInStatus.COMPLETED
+        })
+        await newCheckIn.save()
+
+        return {
+            message: `获得${duration / 60000}分钟打卡时长`,
+            ok: true,
+        }
+    }
+
 
     async getUserCheckInRecord(
         dto: getCheckInStat,

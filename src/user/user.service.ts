@@ -146,6 +146,16 @@ export class UserService {
         return this.userModel.findById(userId).exec()
     }
 
+    async findByUsername(username:string): Promise<UserDocument> {
+        const user = this.userModel.findOne({ username })
+
+        if(!user) {
+            throw new NotFoundException(`User with username: "${username}" not found`)
+        }
+
+        return user
+    }
+
     async getMembersInfo(grade: string): Promise<{
         nickname: string,
         grade: string,
@@ -161,6 +171,7 @@ export class UserService {
             const todayDuration = await this.checkInService.sumUserDuration(user._id, 'day')
             const pointsBalance = await this.pointsService.getBalance(user._id.toString())
             return {
+                username: user.username,
                 nickname: user.nickname,
                 grade: user.grade,
                 pointsBalance,

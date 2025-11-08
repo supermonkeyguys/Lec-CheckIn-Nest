@@ -11,6 +11,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { WeeklySummaryModule } from './weekly-summary/weekly-summary.module';
 import { PointsModule } from './points/points.module';
 import { WebrtcModule } from './webrtc/webrtc.module';
+import { DrawCardModule } from './draw-card/draw-card.module';
 
 @Module({
   imports: [
@@ -23,7 +24,8 @@ import { WebrtcModule } from './webrtc/webrtc.module';
     EventEmitterModule.forRoot(),
     WeeklySummaryModule,
     PointsModule,
-    WebrtcModule
+    WebrtcModule,
+    DrawCardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

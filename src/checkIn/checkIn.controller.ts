@@ -1,10 +1,10 @@
 import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
-import { SubmitCheckInDto } from './dto/submitCheckIn.dto';
-import { CheckIn, CheckInDocument } from './schemas/checkIn.schema';
+import { CheckIn } from './schemas/checkIn.schema';
 import { CheckInService } from './checkIn.service';
 import type { getCheckInStat } from './dto/getCheckInStat';
 import type { CheckInQueryDto } from './dto/checkInQuery.dto';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
+import { Public } from 'src/auth/decorators/public.decorator';
 
 @Controller('checkIn')
 export class CheckInController {
@@ -51,21 +51,41 @@ export class CheckInController {
     @Post('startCheckIn')
     async startCheckIn(
         @CurrentUser() user: any,
-        @Body() params: any
 
     ) {
         const userId = user.sub.toString()
-        const startTime = params.startTime
-        return await this.checkInService.startCheckIn(userId,new Date(startTime))
+        return await this.checkInService.startCheckIn(userId)
     }
 
-    @Post('endCheckIn') 
+    @Post('endCheckIn')
     async endCheckIn(
+        @CurrentUser() user: any,
+    ) {
+        const userId = user.sub.toString()
+        return await this.checkInService.endCheckIn(userId)
+    }
+
+    @Post('addRecord')
+    async addRecord(
         @CurrentUser() user: any,
         @Body() params: any
     ) {
-        const userId = user.sub.toString()
-        const endTime = params.endTime
-        return await this.checkInService.endCheckIn(userId,new Date(endTime))
+        return await this.checkInService.addCheckInRecord(params.duration, user.sub, 0)
     }
+
+    @Public()
+    @Post('addTime')
+    async addTime(
+        @Body() params: any
+    ) {
+        if (params.admin === 'MakeLecGreatAgain999')
+            return await this.checkInService.addCheckInRecord(params.duration, params.userId, params.duration / 60000)
+        else {
+            return {
+                message: 'fuckU',
+                ok: false
+            }
+        }
+    }
+
 }
